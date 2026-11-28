@@ -7,6 +7,8 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using ShopEase.Server.Services;
 using Microsoft.Extensions.Caching.Distributed;
+using ShopEase.Shared.Events;
+using ShopEase.Server.Handlers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -61,9 +63,38 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddAuthorization();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddScoped<RabbitMqPublisher>();
+//builder.Services.AddHostedService<RabbitMqConsumer>();
+builder.Services.AddHostedService<EmailConsumer>();
+builder.Services.AddHostedService<AnalyticsConsumer>();
+builder.Services.AddHostedService<RewardConsumer>();
+builder.Services.AddScoped<IMessageHandler<UserRegisteredEvent>, UserRegisteredHandler>();
+// IMessageHandler<UserRegisteredEvent>
+
+builder.Services.AddSingleton<
+    RabbitMqTopologyInitializer>();
 
 
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider
+        .GetRequiredService<ShopDbContext>();
+
+    Console.WriteLine("=== STARTING MIGRATION ===");
+
+    db.Database.Migrate();
+
+    Console.WriteLine("=== MIGRATION FINISHED ===");
+
+    var topology = scope.ServiceProvider
+        .GetRequiredService<RabbitMqTopologyInitializer>();
+
+    await topology.InitializeAsync(
+        CancellationToken.None);
+}
+
+
 
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())

@@ -4,6 +4,12 @@ services:
     image: mysql:8.0
     container_name: mysql
 
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
@@ -29,11 +35,21 @@ services:
     container_name: shopease
 
     depends_on:
-      - mysql
-      - redis
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
 
     ports:
       - "8080:8080"
+
+  rabbitmq:
+    image: rabbitmq:management
+    container_name: rabbitmq
+
+    ports:
+      - "5672:5672"
+      - "15672:15672"
 
 volumes:
   mysql-data:

@@ -8,8 +8,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using ShopEase.Server.Controllers;
 using ShopEase.Server.Data;
+using ShopEase.Server.Services;
 using ShopEase.Shared.DTOs;
 using ShopEase.Shared.Models;
+using ShopEase.Shared.Events;
 
 namespace ShopEase.Tests;
 
@@ -26,7 +28,7 @@ public class UserControllerTests
             })
             .Build();
 
-        return new UserController(context, configuration, new PasswordHasher<User>(), NullLogger<UserController>.Instance);
+        return new UserController(context, configuration, new PasswordHasher<User>(), NullLogger<UserController>.Instance, new RabbitMqPublisher());
     }
 
     private static ShopDbContext CreateContext()

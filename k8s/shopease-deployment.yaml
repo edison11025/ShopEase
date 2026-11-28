@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shopease
+
+spec:
+  replicas: 1             # this line specifies the number of machine to run the app.
+
+  selector:
+    matchLabels:
+      app: shopease       # to specifies what app that we want to run in the machine.
+
+  template:               # pods specification  
+    metadata:
+      labels:
+        app: shopease     # has to match the matchLabels in selector above
+
+    spec:                   # tells inside the pod
+      containers:
+      - name: shopease
+
+        image: edison11025/shopease:latest
+
+        ports:
+        - containerPort: 8080

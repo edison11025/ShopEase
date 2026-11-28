@@ -14,6 +14,10 @@ using System;
 using ShopEase.Shared.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Logging;
+using ShopEase.Server.Services;
+using ShopEase.Shared.Events;
+using Microsoft.VisualBasic;
+using System.Diagnostics.Tracing;
 
 namespace ShopEase.Server.Controllers
 {
@@ -25,13 +29,15 @@ namespace ShopEase.Server.Controllers
         private readonly IConfiguration _config;
         private readonly IPasswordHasher<User> _hasher;
         private readonly ILogger<UserController> _logger;
+        private readonly RabbitMqPublisher _publisher;
 
-        public UserController(ShopDbContext context, IConfiguration config, IPasswordHasher<User> hasher, ILogger<UserController> logger)
+        public UserController(ShopDbContext context, IConfiguration config, IPasswordHasher<User> hasher, ILogger<UserController> logger, RabbitMqPublisher publisher)
         {
             _context = context;
             _config = config;
             _hasher = hasher;
             _logger = logger;
+            _publisher = publisher;
         }
 
 
@@ -189,7 +195,16 @@ namespace ShopEase.Server.Controllers
             _context.Users.Add(user);
             await _context.SaveChangesAsync();  // Save new user to database
             _logger.LogInformation("Registration succeeded for user {UserName} ({Email})", user.UserName, user.Email);
+            
+            UserRegisteredEvent evt = new UserRegisteredEvent
+                {
+                    UserName = request.UserName,
+                    Email = request.Email
+                };
+            await _publisher.PublishAsync(evt);
+
             return Ok("User registered successfully");  // Return the created user (with UserId) if registration is successful
+           
         }
 
         [HttpPost("login")]
